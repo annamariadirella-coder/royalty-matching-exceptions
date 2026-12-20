@@ -1,0 +1,1380 @@
+{
+  "name": "Royalty Matching & Exception Management",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst groups = new Map();\n\nconst signature = r => JSON.stringify([\n  r.work_id,\n  r.territory,\n  r.usage_date,\n  r.units\n]);\n\nfor (const item of items) {\n  const r = item.json.report;\n\n  if (!r.report_id) continue;\n\n  const group = groups.get(r.report_id) ?? {\n    count: 0,\n    versions: new Set()\n  };\n\n  group.count++;\n  group.versions.add(signature(r));\n\n  groups.set(r.report_id, group);\n}\n\nreturn items.map((item, index) => {\n  const r = item.json.report;\n  const group = groups.get(r.report_id);\n\n  const reasons = [\n    ...item.json.validation.reasons\n  ];\n\n  if (group && group.count > 1) {\n    reasons.push(\n      group.versions.size > 1\n        ? \"CONFLICTING_DUPLICATE_ID\"\n        : \"DUPLICATE_REPORT_ID\"\n    );\n  }\n\n  return {\n    json: {\n      ...item.json,\n      validation: {\n        status: reasons.length\n          ? \"exception\"\n          : \"structurally_valid\",\n        reasons\n      }\n    },\n    pairedItem: { item: index }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -288,
+        -128
+      ],
+      "id": "b2147f01-7d45-43aa-b66c-90bad32770f3",
+      "name": "Detect Duplicate"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1184,
+        -128
+      ],
+      "id": "37a7f0bb-4b1a-40ce-a174-9c830ad6a0ba",
+      "name": "Start Demo"
+    },
+    {
+      "parameters": {
+        "jsCode": "const reports = [\n  {\n    report_id: \"R01\",\n    work_id: \"W001\",\n    territory: \"DE\",\n    usage_date: \"2026-11-15\",\n    units: 100\n  },\n  {\n    report_id: \"R02\",\n    work_id: \" w001 \",\n    territory: \"de\",\n    usage_date: \"2026-11-15\",\n    units: 80\n  },\n  {\n    report_id: \"R03\",\n    work_id: \"W002\",\n    territory: \"IT\",\n    usage_date: \"2026-11-15\",\n    units: 120\n  },\n  {\n    report_id: \"R04\",\n    work_id: null,\n    territory: \"DE\",\n    usage_date: \"2026-11-15\",\n    units: 50\n  },\n  {\n    report_id: \"R05\",\n    work_id: \"W999\",\n    territory: \"DE\",\n    usage_date: \"2026-11-15\",\n    units: 75,\n    note: \"Possible match: Paper Satelites / M. Vale? Source ref W999. Please verify.\"\n  },\n  {\n    report_id: \"R06\",\n    work_id: \"W003\",\n    territory: \"DE\",\n    usage_date: \"2025-11-15\",\n    units: 60\n  },\n  {\n    report_id: \"R07\",\n    work_id: \"W001\",\n    territory: \"DE\",\n    usage_date: \"2026-11-15\",\n    units: 100\n  },\n  {\n    report_id: \"R07\",\n    work_id: \"W001\",\n    territory: \"DE\",\n    usage_date: \"2026-11-15\",\n    units: 200\n  },\n  {\n    report_id: \"R08\",\n    work_id: \"W004\",\n    territory: \"DE\",\n    usage_date: \"2026-11-15\",\n    units: 90\n  }\n];\n\nconst claims = [\n  {\n    work_id: \"W001\",\n    title: \"Paper Satellites\",\n    writer: \"Mira Vale\",\n    territory: \"DE\",\n    publisher: \"PUB_A\",\n    share: 100,\n    valid_from: \"2026-01-01\"\n  },\n  {\n    work_id: \"W002\",\n    territory: \"IT\",\n    publisher: \"PUB_B\",\n    share: 60,\n    valid_from: \"2026-01-01\"\n  },\n  {\n    work_id: \"W002\",\n    territory: \"IT\",\n    publisher: \"PUB_C\",\n    share: 40,\n    valid_from: \"2026-01-01\"\n  },\n  {\n    work_id: \"W003\",\n    territory: \"DE\",\n    publisher: \"PUB_D\",\n    share: 100,\n    valid_from: \"2026-01-01\"\n  },\n  {\n    work_id: \"W004\",\n    territory: \"DE\",\n    publisher: \"PUB_E\",\n    share: 70,\n    valid_from: \"2026-01-01\"\n  },\n  {\n    work_id: \"W004\",\n    territory: \"DE\",\n    publisher: \"PUB_F\",\n    share: 50,\n    valid_from: \"2026-01-01\"\n  }\n];\n\nreturn [{ json: { reports, claims } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -960,
+        -128
+      ],
+      "id": "10e8fe7d-42f4-46e0-bf00-8aaf8923406f",
+      "name": "Load Synthetic Data"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "reports",
+        "include": "allOtherFields",
+        "options": {
+          "destinationFieldName": "report"
+        }
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        -736,
+        -128
+      ],
+      "id": "1460f006-7838-44f2-ae19-9b2acd6d5752",
+      "name": "Split Reports"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const raw = $json.report;\n\nconst clean = value =>\n  typeof value === \"string\" ? value.trim() : \"\";\n\nconst report = {\n  ...raw,\n  report_id: clean(raw.report_id),\n  work_id: clean(raw.work_id).toUpperCase() || null,\n  territory: clean(raw.territory).toUpperCase(),\n  usage_date: clean(raw.usage_date)\n};\n\nconst reasons = [];\n\nif (!report.report_id) {\n  reasons.push(\"MISSING_REPORT_ID\");\n}\n\nif (!report.work_id) {\n  reasons.push(\"MISSING_WORK_ID\");\n}\n\nif (!/^[A-Z]{2}$/.test(report.territory)) {\n  reasons.push(\"INVALID_TERRITORY_FORMAT\");\n}\n\nconst date = new Date(`${report.usage_date}T00:00:00Z`);\n\nif (\n  !/^\\d{4}-\\d{2}-\\d{2}$/.test(report.usage_date) ||\n  Number.isNaN(date.getTime()) ||\n  date.toISOString().slice(0, 10) !== report.usage_date\n) {\n  reasons.push(\"INVALID_USAGE_DATE\");\n}\n\nif (!Number.isInteger(report.units) || report.units <= 0) {\n  reasons.push(\"INVALID_UNITS\");\n}\n\nreturn {\n  json: {\n    ...$json,\n    original_report: raw,\n    report,\n    validation: {\n      status: reasons.length ? \"exception\" : \"structurally_valid\",\n      reasons\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        -128
+      ],
+      "id": "ba9bb280-83f6-4d4a-abc9-d778ecbb233a",
+      "name": "Normalize & Validate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1affbfc8-fe76-48a2-9f12-0c67f30887cf",
+              "leftValue": "={{ $json.validation.status }}",
+              "rightValue": "structurally_valid",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -64,
+        -128
+      ],
+      "id": "303bf95f-9312-4017-a57b-b4f2270f7436",
+      "name": "Is Structurally Valid?"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const { report, claims } = $json;\n\n// Cerca le quote della stessa opera\nconst workClaims = claims.filter(c =>\n  c.work_id === report.work_id\n);\n\n// Cerca il territorio corretto\nconst territoryClaims = workClaims.filter(c =>\n  c.territory === report.territory\n);\n\n// Controlla la validità temporale\nconst activeClaims = territoryClaims.filter(c =>\n  c.valid_from <= report.usage_date &&\n  (!c.valid_to || report.usage_date <= c.valid_to)\n);\n\n// Controlla le quote\nconst totalShare = activeClaims.reduce(\n  (sum, c) => sum + c.share, 0\n);\n\nconst uniquePublishers = new Set(\n  activeClaims.map(c => c.publisher)\n);\n\nconst sharesValid =\n  activeClaims.every(c =>\n    Number.isFinite(c.share) &&\n    c.share > 0 &&\n    c.share <= 100 &&\n    typeof c.publisher === \"string\" &&\n    c.publisher.trim()\n  ) &&\n  uniquePublishers.size === activeClaims.length &&\n  Math.abs(totalShare - 100) < 0.000001;\n\n// Decisione\nlet status = \"review_required\";\nlet reason;\n\nif (workClaims.length === 0) {\n  reason = \"UNKNOWN_WORK_ID\";\n\n} else if (territoryClaims.length === 0) {\n  reason = \"NO_TERRITORY_CLAIM\";\n\n} else if (activeClaims.length === 0) {\n  reason = \"NO_ACTIVE_CLAIM\";\n\n} else if (!sharesValid) {\n  reason = \"INVALID_OR_CONFLICTING_SHARES\";\n\n} else {\n  // Valid, unique publisher shares can describe one ownership split.\n  status = \"matched\";\n  reason = activeClaims.length > 1\n    ? \"VALID_SPLIT_MATCH\"\n    : \"EXACT_MATCH\";\n}\n\nreturn {\n  json: {\n    ...$json,\n    matching: {\n      status,\n      reason,\n      candidate_claims: activeClaims\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        -192
+      ],
+      "id": "b26eb612-240c-4fa1-82a8-7beddb49bc4a",
+      "name": "Match Rights by Rules"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9ad3a33b-28b1-454d-a114-fd57f25ff7d7",
+              "name": "route_to",
+              "value": "={{ ({ EXACT_MATCH: 'Finance', VALID_SPLIT_MATCH: 'Finance', NO_TERRITORY_CLAIM: 'Publishing', NO_ACTIVE_CLAIM: 'Publishing', INVALID_OR_CONFLICTING_SHARES: 'Publishing', UNKNOWN_WORK_ID: 'Data', MISSING_WORK_ID: 'Data', CONFLICTING_DUPLICATE_ID: 'QA', DUPLICATE_REPORT_ID: 'QA' })[$json.matching?.reason ?? $json.validation?.reasons?.[0]] ?? 'QA' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3232,
+        -192
+      ],
+      "id": "0a08a5ac-b6bd-4a50-9495-f68eedb0b401",
+      "name": "Prepare Team Routing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5434a78f-86b2-414a-b404-2b7fae8ca3a8",
+              "leftValue": "={{ $json.matching?.reason === 'UNKNOWN_WORK_ID' && typeof $json.report?.note === 'string' && $json.report.note.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        832,
+        160
+      ],
+      "id": "f0ad88ae-285b-463f-be8d-a69a0db7f315",
+      "name": "Needs AI Analysis?"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        0
+      ],
+      "id": "c7c2bb5c-8d71-44e7-9115-8237a6eb3c0a",
+      "name": "Groq Chat Model"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"candidate_work_id\": {\n      \"type\": \"string\"\n    },\n    \"evidence\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"needs_human_review\": {\n      \"type\": \"boolean\"\n    }\n  },\n  \"required\": [\n    \"candidate_work_id\",\n    \"evidence\",\n    \"needs_human_review\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1232,
+        0
+      ],
+      "id": "acc11bf3-348e-4e2d-8410-44f2c514fc13",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const source = $('Needs AI Analysis?').item.json;\nconst ai = $json.output;\n\nconst suggestedId = ai.candidate_work_id.trim();\n\nconst candidates = source.claims.filter(c =>\n  suggestedId !== '' &&\n  c.work_id === suggestedId &&\n  c.territory === source.report.territory &&\n  typeof c.valid_from === 'string' &&\n  c.valid_from <= source.report.usage_date &&\n  (!c.valid_to || source.report.usage_date <= c.valid_to)\n);\n\nconst check = !suggestedId\n  ? 'NO_CANDIDATE'\n  : candidates.length > 0\n    ? 'FOUND_IN_SCOPE'\n    : 'NOT_FOUND_IN_SCOPE';\n\nreturn {\n  json: {\n    ...source,\n    ai_review: {\n      suggested_work_id: suggestedId,\n      catalogue_check: check,\n      candidate_claims: candidates,\n      evidence: ai.evidence,\n      status: 'PENDING_HUMAN_REVIEW',\n      needs_human_review: true\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        -176
+      ],
+      "id": "650f9af6-c356-43e6-b33d-0901e957aae3",
+      "name": "Check AI Suggestion"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Royalty Match Review",
+        "formDescription": "=Report {{ $json.report.report_id }}\nSource note {{ $json.report.note }}\nSuggested ID {{ $json.ai_review.suggested_work_id }}\nCatalogue check {{ $json.ai_review.catalogue_check }}\nEvidence {{ $json.ai_review.evidence.join(' | ') }}",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve candidate"
+                  },
+                  {
+                    "option": "Reject candidate"
+                  },
+                  {
+                    "option": "Request evidence"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "reviewer_note",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        1632,
+        -176
+      ],
+      "id": "c6bb4083-2dce-4cb3-aad6-658a28a8cf14",
+      "name": "Human Review"
+    },
+    {
+      "parameters": {
+        "jsCode": "const review = $input.first().json;\nconst original = $('Check AI Suggestion').first().json;\n\nconst statuses = {\n  \"Approve candidate\": \"APPROVED_FOR_VALIDATION\",\n  \"Reject candidate\": \"REJECTED\",\n  \"Request evidence\": \"EVIDENCE_REQUESTED\"\n};\n\nconst status = statuses[review.decision];\n\nif (!status || !review.reviewer_note?.trim()) {\n  throw new Error(\"Invalid or incomplete review\");\n}\n\nreturn [{\n  json: {\n    ...original,\n    human_review: {\n      decision: review.decision,\n      reviewer_note: review.reviewer_note,\n      submitted_at: review.submittedAt,\n      status\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        -176
+      ],
+      "id": "8bebc9ad-2dfc-4cf7-ab88-c3016684e306",
+      "name": "Record Human Review"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.human_review.status }}",
+                    "rightValue": "EVIDENCE_REQUESTED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "b8895d56-f103-4c28-9684-8420e2cf6aab"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "9de27e97-ff91-41e0-849c-386eb2c8b8ee",
+                    "leftValue": "={{ $json.human_review.status }}",
+                    "rightValue": "REJECTED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "db9640b7-049c-47cc-b4ab-2f2e139f8779",
+                    "leftValue": "={{ $json.human_review.status }}",
+                    "rightValue": "APPROVED_FOR_VALIDATION",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        2304,
+        -192
+      ],
+      "id": "34543152-3043-4d7f-8ef2-1a931dce18da",
+      "name": "Route Human Decision"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bb050db0-7f66-4be1-bd3a-a0db85d71e93",
+              "name": "next_action",
+              "value": "REQUEST_SOURCE_EVIDENCE",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2528,
+        -368
+      ],
+      "id": "7ddaaf77-d49b-4c5f-95c6-d2ca8283afca",
+      "name": "Prepare Evidence Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "95347316-3a24-41a0-b76b-88fb7dc5750d",
+              "name": "next_action",
+              "value": "REVIEW_ALTERNATIVE_MATCHES",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2528,
+        -176
+      ],
+      "id": "b76bf608-9024-4924-a37f-5bb71a81b1c2",
+      "name": "Prepare Rejected Match"
+    },
+    {
+      "parameters": {
+        "jsCode": "const validDate = s =>\n  typeof s === \"string\" &&\n  /^\\d{4}-\\d{2}-\\d{2}$/.test(s) &&\n  !Number.isNaN(Date.parse(s)) &&\n  new Date(s).toISOString().slice(0, 10) === s;\n\nreturn $input.all().map((item, index) => {\n  const j = item.json;\n  const reasons = [];\n\n  const id = j.ai_review?.suggested_work_id;\n  const territory = j.report?.territory;\n  const date = j.report?.usage_date;\n\n  if (j.human_review?.status !== \"APPROVED_FOR_VALIDATION\")\n    reasons.push(\"HUMAN_APPROVAL_MISSING\");\n\n  if (!id || j.ai_review?.catalogue_check !== \"FOUND_IN_SCOPE\")\n    reasons.push(\"INVALID_CANDIDATE\");\n\n  if (!validDate(date))\n    reasons.push(\"INVALID_USAGE_DATE\");\n\n  const claims = Array.isArray(j.claims) ? j.claims : [];\n\n  const scoped = claims.filter(c =>\n    id && territory &&\n    c?.work_id === id &&\n    c.territory === territory\n  );\n\n  const validPeriod = c =>\n    validDate(c.valid_from) &&\n    (c.valid_to == null ||\n      (validDate(c.valid_to) && c.valid_to >= c.valid_from));\n\n  if (scoped.some(c => !validPeriod(c)))\n    reasons.push(\"INVALID_CLAIM_DATES\");\n\n  const active = scoped.filter(c =>\n    validDate(date) &&\n    validPeriod(c) &&\n    c.valid_from <= date &&\n    (c.valid_to == null || date <= c.valid_to)\n  );\n\n  if (!active.length)\n    reasons.push(\"NO_ACTIVE_CLAIMS\");\n\n  const publishers = active.map(c =>\n    typeof c.publisher === \"string\" ? c.publisher.trim() : \"\"\n  );\n\n  if (publishers.some(p => !p) ||\n      new Set(publishers).size !== publishers.length)\n    reasons.push(\"INVALID_OR_DUPLICATE_PUBLISHER\");\n\n  const validShares = active.every(c =>\n    Number.isFinite(c.share) && c.share > 0 && c.share <= 100\n  );\n\n  if (!validShares) {\n    reasons.push(\"INVALID_SHARE\");\n  } else {\n    const total = active.reduce((sum, c) => sum + c.share, 0);\n    if (active.length && Math.abs(total - 100) > 0.000001)\n      reasons.push(\"SHARES_DO_NOT_TOTAL_100\");\n  }\n\n  return {\n    json: {\n      ...j,\n      approved_candidate_validation: {\n        status: reasons.length\n          ? \"REVIEW_REQUIRED\"\n          : \"READY_FOR_FINANCE_REVIEW\",\n        reasons,\n        active_claims: active\n      }\n    },\n    pairedItem: { item: index }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2528,
+        256
+      ],
+      "id": "a8f5bd50-c2f1-42d2-b8f1-c60e0934cb4a",
+      "name": "Validate Approved Candidate"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "abe9ffa9-c51a-447a-a0cd-f33da361cfdb",
+              "leftValue": "={{ $json.approved_candidate_validation.status }}",
+              "rightValue": "READY_FOR_FINANCE_REVIEW",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2752,
+        256
+      ],
+      "id": "09e647de-7523-480c-8519-f1424d7d61af",
+      "name": "Is Ready for Finance Review?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8cc9981-e9b0-4672-a58a-3a97e39dcbc4",
+              "name": "next_action",
+              "value": "REQUEST_FINANCE_REVIEW",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2976,
+        160
+      ],
+      "id": "307ea83e-fc03-40a9-bb5e-04c4b7216ca3",
+      "name": "Prepare Finance Review"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5b7be582-6988-405d-98f1-32f6ca863ccc",
+              "name": "next_action",
+              "value": "REVIEW_VALIDATION_FAILURE",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2976,
+        352
+      ],
+      "id": "1cc09b3b-3100-4c6d-867f-2a30f7711bf8",
+      "name": "Prepare Validation Exception"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item, index) => {\n  const j = item.json;\n\n  return {\n    json: {\n      ...j,\n      audit_event: {\n        event_type: \"HUMAN_REVIEW_RECORDED\",\n        execution_id: $execution.id,\n        report_id: j.report.report_id,\n        source_work_id: j.report.work_id,\n        suggested_work_id: j.ai_review.suggested_work_id,\n        decision: j.human_review.decision,\n        status: j.human_review.status,\n        reviewer_note: j.human_review.reviewer_note,\n        occurred_at: j.human_review.submitted_at\n      }\n    },\n    pairedItem: { item: index }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        -176
+      ],
+      "id": "0d63c57a-cc1d-4ac9-a041-a07666217cab",
+      "name": "Create Audit Event"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Count input rows, including invalid and duplicate reports.\nconst allReports = $('Detect Duplicate').all();\nconst checkedReports = $input.all();\nconst matchesById = new Map(checkedReports.map(item => [\n  item.json.report.report_id, item.json.matching\n]));\nconst reasonCounts = {};\n\nfor (const item of allReports) {\n  const { report, validation } = item.json;\n  const match = matchesById.get(report.report_id);\n  const reason = validation.status === \"exception\"\n    ? (validation.reasons[0] ?? \"VALIDATION_ERROR\")\n    : (match?.reason ?? \"NOT_EVALUATED\");\n  reasonCounts[reason] = (reasonCounts[reason] ?? 0) + 1;\n}\n\nconst total = allReports.length;\nconst matched = checkedReports.filter(\n  item => item.json.matching?.status === \"matched\"\n).length;\nconst invalid = allReports.filter(\n  item => item.json.validation?.status === \"exception\"\n).length;\n\nreturn [{\n  json: {\n    total_reports: total,\n    auto_matched: matched,\n    structurally_invalid: invalid,\n    not_auto_matched: total - matched,\n    auto_match_rate_pct: total\n      ? Math.round((matched / total) * 10000) / 100\n      : null,\n    outcome_reason_counts: reasonCounts\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        -240
+      ],
+      "id": "07ab6934-8e8f-4e3c-8a5f-60fb49d37a03",
+      "name": "Summarise Batch KPIs"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6c860ce5-c250-4531-bb52-cf19cd7acd2a",
+              "name": "next_action",
+              "value": "REQUEST_FINANCE_REVIEW",
+              "type": "string"
+            },
+            {
+              "id": "a40101ab-53d2-48fd-93af-000000000001",
+              "name": "route_to",
+              "value": "Finance",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3680,
+        -480
+      ],
+      "id": "0358959a-9e16-49c8-bcf6-6e012ea4f32c",
+      "name": "Prepare Finance Intake"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4d8e86b2-f593-47fe-9d66-97eafb36e67c",
+              "name": "next_action",
+              "value": "={{ $json.next_action ?? 'REQUEST_PUBLISHING_REVIEW' }}",
+              "type": "string"
+            },
+            {
+              "id": "a40101ab-53d2-48fd-93af-000000000002",
+              "name": "route_to",
+              "value": "Publishing",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3680,
+        -224
+      ],
+      "id": "be430727-579b-49ed-8cd0-3ec6e46cc249",
+      "name": "Prepare Publishing Intake"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c6645604-787b-411d-a6b5-a12ae015d826",
+              "name": "next_action",
+              "value": "REQUEST_QA_REVIEW",
+              "type": "string"
+            },
+            {
+              "id": "a40101ab-53d2-48fd-93af-000000000004",
+              "name": "route_to",
+              "value": "QA",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3680,
+        288
+      ],
+      "id": "d70847f3-cc1b-46e7-92ef-780313dd30fc",
+      "name": "Prepare QA Intake"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "852bff26-e212-4c81-ac22-e2f2df528dac",
+              "name": "next_action",
+              "value": "={{ $json.next_action ?? 'REQUEST_DATA_REVIEW' }}",
+              "type": "string"
+            },
+            {
+              "id": "a40101ab-53d2-48fd-93af-000000000003",
+              "name": "route_to",
+              "value": "Data",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3680,
+        32
+      ],
+      "id": "4315a4f8-3422-4672-bb94-e88be80ef96e",
+      "name": "Prepare Data Exception"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b3fb55c5-c3fc-4033-b5d6-285cb6d55780",
+              "name": "next_action",
+              "value": "REVIEW_AI_FAILURE",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1408,
+        16
+      ],
+      "id": "33218373-45be-4b50-b710-a92dbc090796",
+      "name": "Prepare AI Failure"
+    },
+    {
+      "parameters": {
+        "content": "## 01 · Intake & validation\n\n- **Start Demo** starts the test.\n- **Load Synthetic Data** loads fake reports and claims.\n- **Split Reports** makes one item per report.\n- **Normalize & Validate** cleans fields and checks required data.\n- **Detect Duplicate** flags repeated report IDs.\n- **Is Structurally Valid?** sends invalid reports to review.",
+        "height": 1024,
+        "width": 1280,
+        "color": "#BEC8A7"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1216,
+        -496
+      ],
+      "typeVersion": 1,
+      "id": "1eba7401-2025-4dc8-830f-27ac4a9a093b",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 02 · Matching & batch check\n- **Match Rights by Rules** checks work ID, territory, dates and ownership shares. A valid 60/40 split can match.\n- **Summarise Batch KPIs** counts outcomes. Coverage alone does not measure accuracy.\n- **Verify Synthetic Outcomes** checks the expected results and fails if they change.\n- Valid matches and deterministic exceptions continue to the appropriate next step.",
+        "height": 1024,
+        "width": 912,
+        "color": "#BEC8A7"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        112,
+        -496
+      ],
+      "typeVersion": 1,
+      "id": "6eb9bc2d-6381-42b6-9137-95f283c9c4e4",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 03 · AI suggestion\n\n- **Analyse Match** asks the model for a possible work.\n- **Groq Chat Model** produces the suggestion.\n- **Structured Output Parser** puts it in a fixed format.\n- **Check AI Suggestion** checks the catalogue.\n- **Prepare AI Failure / Data Exception** flags problems for follow-up.",
+        "height": 1024,
+        "width": 512,
+        "color": "#CAD991"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1056,
+        -496
+      ],
+      "typeVersion": 1,
+      "id": "ed96f2c5-2851-4f7d-838b-fc996dcc98e3",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## 04 · Human review & outcomes\n- **Human Review** asks a person to choose and explain.\n- **Record Human Review** records the response. **Create Audit Event** prepares the event.\n- **Store Human Audit Event** saves a copy in the local n8n table `royalty_demo_audit`.\n- **Route Human Decision** follows the selected path. \n- **Validate Approved Candidate** checks the rules again.\n- **Prepare Finance Review** sends a valid approved candidate to the Finance preparation path. No payment is made.\n- Other paths request evidence, record rejection or flag a validation issue.",
+        "height": 1024,
+        "width": 1568,
+        "color": "#BEC8A7"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1600,
+        -496
+      ],
+      "typeVersion": 1,
+      "id": "7bf237b6-e1e0-417a-ad0f-57bb74aaa2f1",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "&nbsp;\n\n# &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;ROYALTY MATCHING\n\n&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;WORKFLOW MAP · SYNTHETIC DEMO",
+        "height": 176,
+        "width": 5400,
+        "color": "#C6FF00"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1216,
+        -720
+      ],
+      "typeVersion": 1,
+      "id": "76ec86e0-6df7-47c4-bf5c-a546dd9f8ba3",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You assist a royalty operations reviewer.\n\nCompare the synthetic source note with the supplied catalogue.\nSuggest a possible work match using only the supplied evidence.\n\nSource note\n{{ $json.report.note }}\n\nCatalogue candidates\n{{ JSON.stringify($json.claims.filter(c => c.territory === $json.report.territory && c.title && c.writer).map(c => ({work_id: c.work_id, title: c.title, writer: c.writer}))) }}\n\nReturn these fields:\n- candidate_work_id: a work ID from the supplied catalogue, or an empty string if evidence is insufficient.\n- evidence: an array of short supporting observations.\n- needs_human_review: always true.\n\nNever invent a work ID.\nNever approve a match or calculate payments.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1088,
+        -176
+      ],
+      "id": "46788004-ab9a-46da-a9c9-769a587a9f08",
+      "name": "Analyse Match",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "## 05 · Error handling\n- **AI failure** goes to **Prepare AI Failure** for follow-up.\n- **Data and rights exceptions** receive a team and next action in the workflow. No external ticket or notification is sent.\n- **Unexpected failures** use the separate **Royalty Workflow Error Handler** in automatic executions. Manual runs do not trigger it.\n- **Demo scope** The handler prepares a sanitised report. No external alert or durable error log is configured. Human review events are stored separately.",
+        "height": 352,
+        "width": 2496,
+        "color": "#BEC8A7"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1216,
+        592
+      ],
+      "typeVersion": 1,
+      "id": "5c2c3a88-2cf2-4c7d-b5d5-eb8bbf7d1eca",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## 06 · Two-week pilot\n- **Diagnose** Sample failures by reason, source and territory. Check examples with Publishing and QA.\n- **Week 1** Fix formatting and duplicate checks first. Route missing or conflicting claims to the current teams.\n- **Week 2** Pilot AI suggestions for ambiguous cases only. Keep human approval before Finance review.\n- **Measure** Track match coverage, precision on reviewed samples, time to resolve and manual minutes. Compare with the baseline before expanding.\n- **Capacity** Use existing review queues. Pause the pilot if error rates or backlog rise.",
+        "height": 352,
+        "width": 1856,
+        "color": "#B6F23A"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1312,
+        592
+      ],
+      "typeVersion": 1,
+      "id": "6d4d8fb0-7db0-40e8-8175-9db4d19ceeb3",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Expected outcomes for the synthetic demo only.\nconst expected = {\n  R01: \"EXACT_MATCH\", R02: \"EXACT_MATCH\", R03: \"VALID_SPLIT_MATCH\",\n  R04: \"MISSING_WORK_ID\", R05: \"UNKNOWN_WORK_ID\", R06: \"NO_ACTIVE_CLAIM\",\n  R07: \"CONFLICTING_DUPLICATE_ID\", R08: \"INVALID_OR_CONFLICTING_SHARES\"\n};\nconst rows = $('Detect Duplicate').all();\nconst matches = new Map($('Match Rights by Rules').all().map(item => [\n  item.json.report.report_id, item.json.matching\n]));\nconst checks = rows.map(({ json }) => {\n  const id = json.report.report_id;\n  const actual = json.validation.status === \"exception\"\n    ? json.validation.reasons[0]\n    : matches.get(id)?.reason;\n  return { check: id, expected: expected[id], actual, passed: !!expected[id] && actual === expected[id] };\n});\nfor (const id of Object.keys(expected)) {\n  const actual = rows.filter(item => item.json.report.report_id === id).length;\n  const expectedCount = id === \"R07\" ? 2 : 1;\n  checks.push({ check: \"count_\" + id, expected: expectedCount, actual, passed: actual === expectedCount });\n}\nconst kpi = $input.first().json;\nchecks.push({ check: \"batch_kpis\", passed: kpi.total_reports === 9 && kpi.auto_matched === 3 && kpi.structurally_invalid === 3 });\nconst failed = checks.filter(check => !check.passed);\nif (failed.length) throw new Error(\"Synthetic checks failed: \" + JSON.stringify(failed));\nreturn [{ json: { status: \"PASS\", checks_passed: checks.length, input_rows: rows.length, checks } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        -240
+      ],
+      "id": "a89250f9-e708-4386-935e-39ff02204b6f",
+      "name": "Verify Synthetic Outcomes"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "royalty_demo_audit"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "execution_id": "={{ $json.audit_event.execution_id }}",
+            "report_id": "={{ $json.audit_event.report_id }}",
+            "event_json": "={{ JSON.stringify($json.audit_event) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "report_id",
+              "displayName": "report_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "event_json",
+              "displayName": "event_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        96
+      ],
+      "id": "7e339116-f12e-41fa-8b21-49c3892b9fb3",
+      "name": "Store Human Audit Event"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "aa095a92-8312-4eab-bc9f-b2f6d63a1001",
+                    "leftValue": "={{ $json.route_to }}",
+                    "rightValue": "Finance",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "aa095a92-8312-4eab-bc9f-b2f6d63a1002",
+                    "leftValue": "={{ $json.route_to }}",
+                    "rightValue": "Publishing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "aa095a92-8312-4eab-bc9f-b2f6d63a1003",
+                    "leftValue": "={{ $json.route_to }}",
+                    "rightValue": "Data",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "aa095a92-8312-4eab-bc9f-b2f6d63a1004",
+                    "leftValue": "={{ $json.route_to }}",
+                    "rightValue": "QA",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        3456,
+        -192
+      ],
+      "id": "8e2c53a1-7f41-4f66-9a7a-0ad419d0e739",
+      "name": "Route to Team"
+    },
+    {
+      "parameters": {
+        "content": "## 07 · Team routing & handoff\n- Deterministic reasons go through **Route to Team**.\n- AI failures, rejected suggestions and evidence requests finish in the Data path.\n- Approved candidates that fail revalidation finish in the Publishing path.\n- Each team path sets `route_to` and `next_action` for the next person.\n- This demo does not create external tickets, send notifications or make payments.",
+        "height": 1000,
+        "width": 960,
+        "color": "#BEC8A7"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3200,
+        -720
+      ],
+      "typeVersion": 1,
+      "id": "b91b44c1-df06-4f4e-9fbe-51f671d11070",
+      "name": "Routing & Handoff Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start Demo": {
+      "main": [
+        [
+          {
+            "node": "Load Synthetic Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Synthetic Data": {
+      "main": [
+        [
+          {
+            "node": "Split Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Reports": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Validate": {
+      "main": [
+        [
+          {
+            "node": "Detect Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Is Structurally Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Structurally Valid?": {
+      "main": [
+        [
+          {
+            "node": "Match Rights by Rules",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Team Routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Rights by Rules": {
+      "main": [
+        [
+          {
+            "node": "Summarise Batch KPIs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Needs AI Analysis?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Team Routing": {
+      "main": [
+        [
+          {
+            "node": "Route to Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs AI Analysis?": {
+      "main": [
+        [
+          {
+            "node": "Analyse Match",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Team Routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyse Match",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analyse Match",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check AI Suggestion": {
+      "main": [
+        [
+          {
+            "node": "Human Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Review": {
+      "main": [
+        [
+          {
+            "node": "Record Human Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Human Review": {
+      "main": [
+        [
+          {
+            "node": "Create Audit Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Human Decision": {
+      "main": [
+        [
+          {
+            "node": "Prepare Evidence Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Rejected Match",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate Approved Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Approved Candidate": {
+      "main": [
+        [
+          {
+            "node": "Is Ready for Finance Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Ready for Finance Review?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Finance Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Validation Exception",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Audit Event": {
+      "main": [
+        [
+          {
+            "node": "Route Human Decision",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Store Human Audit Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse Match": {
+      "main": [
+        [
+          {
+            "node": "Check AI Suggestion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare AI Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise Batch KPIs": {
+      "main": [
+        [
+          {
+            "node": "Verify Synthetic Outcomes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route to Team": {
+      "main": [
+        [
+          {
+            "node": "Prepare Finance Intake",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Publishing Intake",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data Exception",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare QA Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare AI Failure": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data Exception",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Evidence Request": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data Exception",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Rejected Match": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data Exception",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Validation Exception": {
+      "main": [
+        [
+          {
+            "node": "Prepare Publishing Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Finance Review": {
+      "main": [
+        [
+          {
+            "node": "Prepare Finance Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "RTTuYJYAorJ4SBcX",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5f0">
+  <title>Royalty Matching &amp; Exception Handling</title>
+  <style>
+    :root { color-scheme: light; --ink:#171916; --muted:#62665d; --lime:#c8f500; --paper:#f5f5f0; --line:#dfe2d7; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif; }
+    main { max-width:1000px; margin:0 auto; padding:56px 24px 72px; }
+    .eyebrow { display:inline-block; padding:5px 12px; border-radius:999px; background:var(--lime); font-size:.78rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+    h1 { margin:18px 0 12px; font-size:clamp(2rem,6vw,4rem); line-height:1.04; letter-spacing:-.04em; }
+    .intro { max-width:760px; color:var(--muted); font-size:1.15rem; }
+    .player { overflow:hidden; margin:34px 0 18px; border:1px solid var(--line); border-radius:18px; background:#10110f; box-shadow:0 12px 40px #17191617; }
+    video { display:block; width:100%; max-height:72vh; background:#10110f; }
+    .caption { padding:12px 16px; color:#d5d8ce; font-size:.9rem; }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:32px 0; }
+    .card { padding:18px; border:1px solid var(--line); border-radius:14px; background:white; }
+    .card strong { display:block; margin-bottom:5px; }
+    .card p { margin:0; color:var(--muted); font-size:.93rem; }
+    h2 { margin-top:42px; letter-spacing:-.02em; }
+    .workflow { display:block; width:100%; margin-top:16px; border:1px solid var(--line); border-radius:12px; }
+    .note { margin-top:28px; color:var(--muted); font-size:.92rem; }
+    a { color:inherit; }
+    @media (max-width:680px) { main { padding:34px 16px 48px; } .grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="eyebrow">n8n workflow prototype</span>
+    <h1>Royalty Matching<br>&amp; Exception Handling</h1>
+    <p class="intro">A usage report needs to point to the right song and its active ownership claims before royalties can be paid. This demo shows how rules, AI suggestions, human review and team handoffs can help resolve exceptions.</p>
+
+    <div class="player">
+      <video controls playsinline preload="metadata" poster="assets/workflow-overview.jpg">
+        <source src="assets/royalty-matching-demo.mp4" type="video/mp4">
+        Your browser does not support HTML video. <a href="assets/royalty-matching-demo.mp4">Open the demo video.</a>
+      </video>
+      <div class="caption">A short walkthrough of the workflow, built with synthetic data.</div>
+    </div>
+
+    <div class="grid">
+      <section class="card"><strong>12% unmatched in the scenario</strong><p>Unmatched reports can delay payouts and create manual investigation work.</p></section>
+      <section class="card"><strong>Rules handle known facts</strong><p>Normalize fields, validate reports, check active claims and ownership shares.</p></section>
+      <section class="card"><strong>People decide uncertain cases</strong><p>AI suggests a possible work; catalogue checks and human review remain in the path.</p></section>
+    </div>
+
+    <h2>One process, several team handoffs</h2>
+    <p>Publishing, Data, Finance and QA each see part of the wider process. This prototype records a reason, destination and next action so an unresolved case can reach the team best placed to handle it.</p>
+    <img class="workflow" src="assets/workflow-overview.jpg" alt="Overview of the royalty matching n8n workflow, from intake and validation through AI suggestions, human review and team routing">
+    <p class="note">The prototype prepares handoffs but does not send external tickets or notifications, calculate statements or make payments. The recording-to-composition link is assumed to exist. All example data is synthetic.</p>
+    <p><a href="https://github.com/annamariadirella-coder/royalty-matching-exceptions">View the workflow JSON and design notes on GitHub →</a></p>
+  </main>
+</body>
+</html>
