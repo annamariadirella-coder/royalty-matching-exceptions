@@ -43,11 +43,23 @@ This n8n workflow focuses on one operational step: checking a usage report again
 - Sends uncertain cases to human review. Approved suggestions pass the rules again.
 - Records the review decision and prepares a team handoff with a reason and next action.
 
+## Diagnose first, then choose the fix
+
+The 12% is a starting signal, not a diagnosis. The first step is to classify real unmatched reports by reason, source and territory, then rank the causes by report count and unmatched usage units. Where reliable rate or royalty data can be joined, include estimated financial exposure too.
+
+The public sample contains usage units but no royalty rates or payout amounts. It can illustrate volume, but it cannot estimate the money delayed. A production diagnosis would need a trusted link to financial data before making that comparison.
+
+This ranked view helps decide what to ship: a formatting issue may need normalization; missing or conflicting claims need a rights review; a repeated report ID needs duplicate handling. Each reason should have an owner and a next action across Publishing, Data, Finance or QA.
+
 ## Rules first, AI for ambiguity
 
-Rules handle facts that can be checked consistently: IDs, territories, dates and ownership shares.
+Rules own every fact the workflow can check consistently: IDs, territories, dates and ownership shares.
 
-AI can read an unclear note and suggest a possible work. It cannot establish ownership or approve a payout. The catalogue check and a person’s review stay in the decision path.
+For a typo or formatting variation, try deterministic cleanup and string similarity first. These methods are cheaper, repeatable and easier to inspect. An LLM is a later option for free-text notes that combine clues such as a title, writer and reference. It should be piloted only if diagnosis shows that this exception group is large enough to matter.
+
+AI can suggest a possible work. It cannot establish ownership or approve a payout. The catalogue check and a person’s review stay in the decision path. After a person approves a suggestion, the candidate passes the same rules again before the Finance handoff.
+
+A wrong match can send money to the wrong owner; an unmatched report delays the right payment. Measure precision separately from match coverage, and keep human review for uncertain rights.
 
 ## Scope
 
@@ -57,10 +69,10 @@ The data is synthetic. The 12% figure describes the scenario, not a measured res
 
 ## A two-week first release
 
-1. **Diagnose:** Group real unmatched reports by reason, source and territory. Review a sample with the teams handling the queue.
-2. **Ship the safe fixes:** Clean and validate fields, detect duplicate IDs, and route known exception types with clear reasons.
-3. **Pilot AI carefully:** Try suggestions on a small set of ambiguous text notes, with human approval and a second rules check.
-4. **Measure and adjust:** Track match coverage, precision on reviewed samples, resolution time, manual effort, queue age and delayed payout exposure. Pause or adjust if errors or the queue grow.
+1. **Days 1 to 3: Diagnose.** Agree reason codes with the teams and rank real unmatched reports by reason, source and territory. Show report counts and unmatched units; add estimated value only where reliable financial data can be joined. This ranking is the first deliverable and sets the priorities.
+2. **Days 4 to 7: Ship safe fixes.** Clean and validate fields, detect duplicate IDs, and route known exception types with clear reasons and owners.
+3. **Days 8 to 10: Pilot AI only if warranted.** Try suggestions on a small group of ambiguous text-note exceptions, after deterministic normalization and string-similarity checks. Keep catalogue validation, human approval and the second rules check.
+4. **Days 11 to 14: Review and decide.** Measure precision separately from coverage, plus reviewer changes, manual effort, queue age and delayed payout exposure. Continue, adjust or stop based on the evidence.
 
 ## Run it in n8n
 
@@ -78,12 +90,13 @@ The exported workflow has no credential, workflow ID, webhook ID or local Data T
 - Human review has no timeout or escalation.
 - Team routing prepares a handoff; it does not open tickets or send notifications.
 - The sample has nine report rows and cannot establish production accuracy or savings.
+- The sample has usage units but no royalty rates or payout amounts, so it cannot estimate financial exposure.
 
-A production version would need a queue and concurrency design, duplicate checks matched to the available data, and an agreed timeout and escalation policy.
+A production version would need a queue and concurrency design, duplicate checks matched to the available data, an agreed timeout and escalation policy, and a reliable way to connect usage units to estimated royalty value.
 
 ## Design notes
 
-See [docs/decisions-and-iteration.md](docs/decisions-and-iteration.md) for the reasoning behind the rules, AI boundaries, review flow and pilot measures.
+See [docs/decisions-and-iteration.md](docs/decisions-and-iteration.md) for the reasoning behind the diagnosis, rules, AI boundaries, review flow and pilot measures.
 
 ## License
 
