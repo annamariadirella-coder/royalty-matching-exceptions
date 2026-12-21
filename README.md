@@ -63,7 +63,7 @@ A wrong match can send money to the wrong owner; an unmatched report delays the 
 
 ## Scope
 
-The prototype assumes the recording-to-composition link is already available. It does not build a global rights registry, calculate royalty statements, send external tickets or notifications, or make payments.
+The prototype assumes the recording-to-composition link is already available. A real diagnosis should test that assumption: do most failures happen while linking a recording to a composition, or while checking active ownership claims? The prototype does not build a global rights registry or a shared live cross-team dashboard, calculate royalty statements, send external tickets or notifications, or make payments.
 
 The data is synthetic. The 12% figure describes the scenario, not a measured result from this workflow.
 
