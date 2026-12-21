@@ -98,6 +98,10 @@ A production version would need a queue and concurrency design, duplicate checks
 
 See [docs/decisions-and-iteration.md](docs/decisions-and-iteration.md) for the reasoning behind the diagnosis, rules, AI boundaries, review flow and pilot measures.
 
+## Long story short
+
+> I’d start by diagnosing the 12%: group real unmatched reports by reason, source and territory, then rank them by report count and usage units. I’d add estimated payout value only where reliable royalty data is available. In the first week, I’d ship safe validation, duplicate checks and reason-based routing. I’d try normalisation and string similarity before using an LLM, and use AI only for a meaningful group of ambiguous free-text cases. The model suggests; it does not decide ownership. A person reviews the suggestion, then the approved candidate goes through the same rules again. A wrong match can pay the wrong person, while an unmatched report delays the right payment, so I’d measure precision separately from coverage. The prototype assumes the recording-to-composition link already exists; I’d check whether real failures happen there or at the ownership-claim stage. Its nine synthetic rows demonstrate the workflow, not production accuracy.
+
 ## License
 
 The workflow and documentation in this repository are licensed under the MIT License. This does not change the licenses of n8n or other third-party software.
