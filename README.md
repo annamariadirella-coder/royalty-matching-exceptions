@@ -12,7 +12,7 @@
 
 [▶ Watch the demo](https://annamariadirella-coder.github.io/royalty-matching-exceptions/)
 
-[![Watch the royalty matching workflow demo](assets/workflow-overview.jpg)](https://annamariadirella-coder.github.io/royalty-matching-exceptions/)
+[![Watch the royalty matching workflow demo](assets/royalty-matching-thumbnail.webp)](https://annamariadirella-coder.github.io/royalty-matching-exceptions/)
 
 **Tap the preview to watch the walkthrough.**
 
