@@ -100,7 +100,11 @@ See [docs/decisions-and-iteration.md](docs/decisions-and-iteration.md) for the r
 
 ## Long story short
 
-> I’d start by diagnosing the 12%: group real unmatched reports by reason, source and territory, then rank them by report count and usage units. I’d add estimated payout value only where reliable royalty data is available. In the first week, I’d ship safe validation, duplicate checks and reason-based routing. I’d try normalisation and string similarity before using an LLM, and use AI only for a meaningful group of ambiguous free-text cases. The model suggests; it does not decide ownership. A person reviews the suggestion, then the approved candidate goes through the same rules again. A wrong match can pay the wrong person, while an unmatched report delays the right payment, so I’d measure precision separately from coverage. The prototype assumes the recording-to-composition link already exists; I’d check whether real failures happen there or at the ownership-claim stage. Its nine synthetic rows demonstrate the workflow, not production accuracy.
+> I’d first find out what makes up the 12%. I’d group the real unmatched queue by reason, source and territory, then rank the causes by report count and usage units. If reliable rate data is available, I’d add estimated payout value. The sample has units but no rates, so it can’t tell us how much money is at risk. That ranked diagnosis is my first deliverable; it tells me where to spend the two weeks.
+>
+> With two weeks and no extra headcount, I’d use that ranking to choose the first fixes: normalize and validate fields, detect duplicate IDs, and route each exception with its reason and team owner. For typo-like cases, I’d test normalization and string similarity first. I’d pilot an LLM for notes that combine clues such as a title, writer and reference only if that group is large enough to justify it. The model suggests a possible work; a reviewer checks it against the catalogue and claims, and the approved candidate goes through the rules again.
+>
+> A wrong match can pay the wrong person, while an unmatched report delays the right payment, so I’d track precision separately from coverage. The prototype assumes the recording is already linked to its composition; I’d check whether real failures happen at that link or during the claim check. Its nine synthetic rows show how the workflow works, not production accuracy.
 
 ## License
 
