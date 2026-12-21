@@ -8,13 +8,13 @@ Agree reason codes with Publishing, Data, Finance and QA. Group reports by reaso
 
 Rank each cause by report count and unmatched usage units. Where reliable rate or royalty data can be joined, add estimated financial exposure. The prototype's nine synthetic rows include usage units but no payout amounts or royalty rates, so they cannot show how much money is delayed. Do not imply that they can.
 
-This ranking determines what to fix first. A common formatting issue may need normalization; missing or conflicting claims need review by the right team; duplicate reports need duplicate handling. Each reason should leave the workflow with an owner and next action.
+This ranking determines what to fix first. A common formatting issue may need normalization; missing or conflicting claims need review by the right team; duplicate reports need duplicate handling. Each reason should leave the workflow with an owner and next action. The prototype assumes each recording is already linked to its composition, so discovery should also ask where the failures occur: at that link, or later when checking ownership claims?
 
 ## Use deterministic rules for facts
 
 The workflow normalizes work IDs and territories, checks required fields, detects repeated report IDs and compares claims by work, territory, active dates and ownership shares.
 
-These checks are predictable and explainable. They also give each exception a reason. The workflow prepares a destination and next action for Finance, Publishing, Data or QA. It does not open external tickets or send notifications.
+These checks are predictable and explainable. They also give each exception a reason. The workflow prepares a destination and next action for Finance, Publishing, Data or QA. It does not create a shared live cross-team dashboard, open external tickets or send notifications.
 
 A valid 60/40 ownership split can match when both claims are active and the shares total 100%. A split that totals 120% is sent for review.
 
