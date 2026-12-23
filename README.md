@@ -4,6 +4,8 @@
 
 **A practical n8n prototype for checking music usage reports and routing exceptions.**
 
+*Music-tech operations · n8n · human-in-the-loop · exception handling*
+
 ![Languages](https://img.shields.io/github/languages/count/annamariadirella-coder/royalty-matching-exceptions)
 ![Top language](https://img.shields.io/github/languages/top/annamariadirella-coder/royalty-matching-exceptions)
 ![Contributors](https://img.shields.io/github/contributors/annamariadirella-coder/royalty-matching-exceptions)
